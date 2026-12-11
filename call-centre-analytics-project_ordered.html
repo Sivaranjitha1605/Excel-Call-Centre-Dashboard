@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Call Centre Analytics — Case Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#080B12;
+    --panel:#10141F;
+    --panel-2:#141A29;
+    --border:#1E2534;
+    --border-soft:#181F2D;
+    --text:#EEF1F6;
+    --dim:#8A93A8;
+    --dimmer:#565F74;
+    --teal:#4FD1C5;
+    --teal-dim:rgba(79,209,197,0.12);
+    --amber:#F4B860;
+    --amber-dim:rgba(244,184,96,0.12);
+    --rose:#E8637A;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    line-height:1.6;
+    overflow-x:hidden;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size:64px 64px;
+  }
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background:
+      radial-gradient(ellipse 900px 520px at 10% -8%, rgba(79,209,197,0.10), transparent 60%),
+      radial-gradient(ellipse 800px 500px at 105% 8%, rgba(244,184,96,0.07), transparent 60%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px; position:relative; z-index:1;}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif; letter-spacing:-0.015em;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--teal);
+    display:flex; align-items:center; gap:8px;
+    margin-bottom:14px;
+  }
+  .eyebrow::before{content:''; width:16px; height:1px; background:var(--teal);}
+
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    backdrop-filter:blur(12px);
+    background:rgba(8,11,18,0.72);
+    border-bottom:1px solid var(--border);
+  }
+  nav .wrap{display:flex; align-items:center; justify-content:space-between; padding:16px 32px;}
+  .brand{font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14.5px; display:flex; align-items:center; gap:10px;}
+  .brand .dot{width:7px;height:7px;border-radius:50%;background:var(--teal); box-shadow:0 0 12px var(--teal); animation:pulse 1.8s infinite;}
+  .navlinks{display:flex; gap:30px; font-size:13px; color:var(--dim);}
+  .navlinks a{color:var(--dim); text-decoration:none; transition:color .2s;}
+  .navlinks a:hover{color:var(--text);}
+  @media (max-width:760px){.navlinks{display:none;}}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+  /* ---------- HERO ---------- */
+  header.hero{padding:88px 0 60px; position:relative;}
+  .hero-grid{display:grid; grid-template-columns:1.05fr 0.95fr; gap:52px; align-items:center;}
+  @media (max-width:940px){.hero-grid{grid-template-columns:1fr;}}
+  .hero h1{font-size:clamp(32px,4.4vw,52px); font-weight:700; line-height:1.08; margin-bottom:18px;}
+  .hero h1 span{color:var(--teal);}
+  .hero p.lead{font-size:16px; color:var(--dim); max-width:500px; margin-bottom:28px;}
+  .tags{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:32px;}
+  .tag{
+    font-family:'IBM Plex Mono',monospace; font-size:11.5px; color:var(--dim);
+    border:1px solid var(--border); padding:6px 12px; border-radius:100px;
+    background:var(--panel);
+  }
+  .heroStats{display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--panel);}
+  .heroStat{padding:16px 14px; border-right:1px solid var(--border);}
+  .heroStat:last-child{border-right:none;}
+  .heroStat .num{font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:600; color:var(--text);}
+  .heroStat .lbl{font-size:10.2px; color:var(--dimmer); text-transform:uppercase; letter-spacing:.06em; margin-top:4px;}
+  @media (max-width:640px){.heroStats{grid-template-columns:repeat(2,1fr);} .heroStat:nth-child(2){border-right:none;}}
+
+  /* ---------- Excel window mockup (signature) ---------- */
+  .xlWindow{
+    border:1px solid var(--border); border-radius:14px; background:var(--panel);
+    overflow:hidden; box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+  }
+  .xlTitlebar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px; background:var(--panel-2); border-bottom:1px solid var(--border);
+  }
+  .xlDots{display:flex; gap:6px;}
+  .xlDots span{width:9px;height:9px;border-radius:50%; display:block;}
+  .xlDots span:nth-child(1){background:#E8637A;}
+  .xlDots span:nth-child(2){background:#F4B860;}
+  .xlDots span:nth-child(3){background:#4FD1C5;}
+  .xlTitlebar .fname{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--dimmer);}
+  .xlBody{padding:18px 18px 6px;}
+  .xlKpis{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px;}
+  .xlKpi{background:var(--panel-2); border:1px solid var(--border-soft); border-radius:10px; padding:12px;}
+  .xlKpi .n{font-family:'IBM Plex Mono',monospace; font-size:18px; font-weight:600;}
+  .xlKpi .l{font-size:10px; color:var(--dimmer); text-transform:uppercase; letter-spacing:.05em; margin-top:3px;}
+  .wave{display:flex; align-items:flex-end; gap:3px; height:96px; padding:4px 2px 10px;}
+  .wave .bar{
+    flex:1; background:linear-gradient(180deg,var(--teal),rgba(79,209,197,0.12));
+    border-radius:3px 3px 0 0; animation:bounce 2.4s ease-in-out infinite;
+    min-width:2px;
+  }
+  @keyframes bounce{0%,100%{transform:scaleY(1);}50%{transform:scaleY(0.7);}}
+  .xlFoot{display:flex; justify-content:space-between; padding:10px 2px 4px; font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--dimmer);}
+
+  /* ---------- SECTIONS ---------- */
+  section{padding:66px 0; border-top:1px solid var(--border);}
+  .sec-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:34px; gap:20px; flex-wrap:wrap;}
+  .sec-head h2{font-size:clamp(23px,3vw,31px); font-weight:600;}
+  .sec-head p{color:var(--dim); font-size:14.5px; max-width:420px;}
+
+  .dataGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  @media (max-width:900px){.dataGrid{grid-template-columns:repeat(2,1fr);}}
+  .dCard{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; transition:border-color .25s, transform .25s;}
+  .dCard:hover{border-color:var(--teal); transform:translateY(-2px);}
+  .dCard .n{font-family:'IBM Plex Mono',monospace; font-size:25px; font-weight:600; color:var(--amber);}
+  .dCard .l{font-size:12.5px; color:var(--dim); margin-top:6px;}
+
+  /* ---------- Slicer bar ---------- */
+  .slicerBar{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--panel); border:1px solid var(--border); border-radius:12px;
+    padding:12px 14px; margin-bottom:24px;
+  }
+  .slicerLabel{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--dimmer); text-transform:uppercase; letter-spacing:.08em; margin-right:6px;}
+  .slice-btn{
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--dim);
+    background:var(--panel-2); border:1px solid var(--border); border-radius:8px;
+    padding:7px 14px; cursor:pointer; transition:all .18s;
+  }
+  .slice-btn:hover{border-color:var(--teal); color:var(--text);}
+  .slice-btn.active{background:var(--teal); color:#06110F; border-color:var(--teal); font-weight:600;}
+
+  .kpiStrip{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:22px;}
+  @media (max-width:760px){.kpiStrip{grid-template-columns:repeat(2,1fr);}}
+  .kpiCell{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px 18px;}
+  .kpiCell .n{font-family:'IBM Plex Mono',monospace; font-size:22px; font-weight:600; color:var(--teal); transition:color .2s;}
+  .kpiCell .l{font-size:11.5px; color:var(--dimmer); margin-top:4px; text-transform:uppercase; letter-spacing:.05em;}
+
+  .dashGrid{display:grid; grid-template-columns:repeat(6,1fr); gap:18px;}
+  .card{
+    background:var(--panel); border:1px solid var(--border); border-radius:16px;
+    padding:22px 22px 14px; position:relative; transition:border-color .25s;
+  }
+  .card:hover{border-color:#2A3448;}
+  .card .cap{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dimmer); margin-bottom:2px;}
+  .card h3{font-size:16px; font-weight:600; margin-bottom:14px;}
+  .c-span-4{grid-column:span 4;}
+  .c-span-2{grid-column:span 2;}
+  .c-span-3{grid-column:span 3;}
+  .c-span-6{grid-column:span 6;}
+  @media (max-width:900px){.c-span-4,.c-span-2,.c-span-3,.c-span-6{grid-column:span 6;}}
+  .chartBox{position:relative; height:230px;}
+  .chartBoxSm{position:relative; height:190px;}
+  .badge{
+    position:absolute; top:20px; right:22px; font-family:'IBM Plex Mono',monospace;
+    font-size:11px; padding:4px 10px; border-radius:100px; background:var(--teal-dim); color:var(--teal);
+  }
+  .badge.amber{background:var(--amber-dim); color:var(--amber);}
+
+  .insightGrid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  @media (max-width:900px){.insightGrid{grid-template-columns:1fr;}}
+  .insight{background:var(--panel-2); border:1px solid var(--border); border-radius:14px; padding:22px; transition:transform .25s, border-color .25s;}
+  .insight:hover{transform:translateY(-3px); border-color:var(--teal);}
+  .insight .num{font-family:'IBM Plex Mono',monospace; font-size:27px; color:var(--teal); font-weight:600;}
+  .insight p{color:var(--dim); font-size:13.5px; margin-top:8px;}
+  .insight.amberNum .num{color:var(--amber);}
+  .insight.roseNum .num{color:var(--rose);}
+
+  .processList{display:flex; flex-direction:column; border-top:1px solid var(--border);}
+  .pRow{display:grid; grid-template-columns:140px 1fr; gap:24px; padding:20px 0; border-bottom:1px solid var(--border);}
+  .pRow .k{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--dimmer); text-transform:uppercase; letter-spacing:.06em;}
+  .pRow .v{color:var(--dim); font-size:14.5px;}
+  .pRow .v b{color:var(--text); font-weight:600;}
+
+  footer{padding:46px 0 66px; border-top:1px solid var(--border); text-align:center;}
+  footer p{color:var(--dimmer); font-size:13px; font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span>Case Study / 01</div>
+    <div class="navlinks">
+      <a href="#dataset">Dataset</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#insights">Insights</a>
+      <a href="#process">Process</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Excel · Pivot Tables · Slicers · Data Analytics</div>
+      <h1>Turning 1,000 raw <span>call logs</span> into a decision-ready dashboard.</h1>
+      <p class="lead">A call centre analytics build in Excel — cleaning raw call records, modelling them with pivot tables, and surfacing volume, revenue and satisfaction patterns across five representatives and three cities.</p>
+      <div class="tags">
+        <span class="tag">Pivot Tables</span>
+        <span class="tag">Slicers</span>
+        <span class="tag">Data Cleaning</span>
+        <span class="tag">KPI Dashboard</span>
+        <span class="tag">Segmentation</span>
+      </div>
+      <div class="heroStats">
+        <div class="heroStat"><div class="num">1,000</div><div class="lbl">Calls Logged</div></div>
+        <div class="heroStat"><div class="num">$96.6K</div><div class="lbl">Revenue Tracked</div></div>
+        <div class="heroStat"><div class="num">3.89</div><div class="lbl">Avg Rating / 5</div></div>
+        <div class="heroStat"><div class="num">5</div><div class="lbl">Representatives</div></div>
+      </div>
+    </div>
+
+    <div class="xlWindow">
+      <div class="xlTitlebar">
+        <div class="xlDots"><span></span><span></span><span></span></div>
+        <div class="fname">CallCentre_Dashboard.xlsx</div>
+        <div style="width:40px;"></div>
+      </div>
+      <div class="xlBody">
+        <div class="xlKpis">
+          <div class="xlKpi"><div class="n" style="color:var(--teal)">1,000</div><div class="l">Total Calls</div></div>
+          <div class="xlKpi"><div class="n" style="color:var(--amber)">$96,623</div><div class="l">Total Revenue</div></div>
+          <div class="xlKpi"><div class="n" style="color:var(--teal)">89.85</div><div class="l">Avg Duration (min)</div></div>
+          <div class="xlKpi"><div class="n" style="color:var(--amber)">307</div><div class="l">5★ Calls</div></div>
+        </div>
+        <div class="wave" id="waveform"></div>
+        <div class="xlFoot"><span>Under 10 min</span><span>Duration spread</span><span>2 hrs +</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="dataset">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">The Dataset</div>
+        <h2>One year of call centre activity, three cities.</h2>
+      </div>
+      <p>Every row is a real customer interaction — duration, purchase value, satisfaction score and the representative who handled it — spanning FY2023–FY2024.</p>
+    </div>
+    <div class="dataGrid reveal">
+      <div class="dCard"><div class="n">1,000</div><div class="l">Individual call records, FY23–FY24</div></div>
+      <div class="dCard"><div class="n">3</div><div class="l">Cities served — Cleveland, Columbus, Cincinnati</div></div>
+      <div class="dCard"><div class="n">15</div><div class="l">Unique customer profiles tracked</div></div>
+      <div class="dCard"><div class="n">73.5%</div><div class="l">Of calls rated 4 stars or higher</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="dashboard">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">The Dashboard</div>
+        <h2>Filter it like the real workbook — pick a rep.</h2>
+      </div>
+      <p>The slicer below drives the KPI cards and trend line the same way the Excel slicer drives the live dashboard.</p>
+    </div>
+
+    <div class="slicerBar reveal">
+      <span class="slicerLabel">Representative</span>
+      <button class="slice-btn active" data-rep="ALL">All Reps</button>
+      <button class="slice-btn" data-rep="R01">R01</button>
+      <button class="slice-btn" data-rep="R02">R02</button>
+      <button class="slice-btn" data-rep="R03">R03</button>
+      <button class="slice-btn" data-rep="R04">R04</button>
+      <button class="slice-btn" data-rep="R05">R05</button>
+    </div>
+
+    <div class="kpiStrip reveal">
+      <div class="kpiCell"><div class="n" id="kCalls">1,000</div><div class="l">Calls</div></div>
+      <div class="kpiCell"><div class="n" id="kRevenue">$96,623</div><div class="l">Revenue</div></div>
+      <div class="kpiCell"><div class="n" id="kRating">3.89</div><div class="l">Avg Rating</div></div>
+      <div class="kpiCell"><div class="n" id="kDuration">89.9</div><div class="l">Avg Duration (min)</div></div>
+    </div>
+
+    <div class="dashGrid">
+
+      <div class="card c-span-4 reveal">
+        <span class="badge" id="monthlyBadge">All Reps</span>
+        <div class="cap">Monthly Performance</div>
+        <h3>Call Volume vs. Revenue</h3>
+        <div class="chartBox"><canvas id="monthlyChart"></canvas></div>
+      </div>
+
+      <div class="card c-span-2 reveal">
+        <span class="badge amber">Quality</span>
+        <div class="cap">Customer Feedback</div>
+        <h3>Rating Distribution</h3>
+        <div class="chartBoxSm"><canvas id="ratingChart"></canvas></div>
+      </div>
+
+      <div class="card c-span-3 reveal">
+        <div class="cap">Representative Leaderboard</div>
+        <h3>Revenue by Rep</h3>
+        <div class="chartBox"><canvas id="repChart"></canvas></div>
+      </div>
+
+      <div class="card c-span-3 reveal">
+        <div class="cap">Weekly Rhythm</div>
+        <h3>Calls by Day of Week</h3>
+        <div class="chartBox"><canvas id="dowChart"></canvas></div>
+      </div>
+
+      <div class="card c-span-3 reveal">
+        <div class="cap">Customer Base</div>
+        <h3>Call Volume — City × Gender</h3>
+        <div class="chartBox"><canvas id="cityChart"></canvas></div>
+      </div>
+
+      <div class="card c-span-3 reveal">
+        <div class="cap">Handling Time</div>
+        <h3>Calls by Duration Bucket</h3>
+        <div class="chartBox"><canvas id="durChart"></canvas></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section id="insights">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">Key Findings</div>
+        <h2>What the numbers say.</h2>
+      </div>
+    </div>
+    <div class="insightGrid reveal">
+      <div class="insight">
+        <div class="num">March</div>
+        <p>Peak month for both volume and revenue — 155 calls generating $14,563, nearly double the yearly average.</p>
+      </div>
+      <div class="insight amberNum">
+        <div class="num">R03</div>
+        <p>Top-earning representative at $20,872 from 207 calls, edging out R02 despite fewer total calls than the volume leader.</p>
+      </div>
+      <div class="insight roseNum">
+        <div class="num">Cleveland</div>
+        <p>Most gender-skewed market — 326 of 389 calls (84%) came from female customers, versus a near-even split in Cincinnati.</p>
+      </div>
+      <div class="insight">
+        <div class="num">Saturday</div>
+        <p>Busiest day of the week with 161 calls, while Thursday consistently sees the lowest volume at 128.</p>
+      </div>
+      <div class="insight amberNum">
+        <div class="num">52%</div>
+        <p>Of all calls last between 1–2 hours — the dominant handling-time bucket by a wide margin over any other duration group.</p>
+      </div>
+      <div class="insight roseNum">
+        <div class="num">-27.7%</div>
+        <p>Drop in revenue from FY2023 ($56,075) to FY2024 ($40,548), tracked across a partial-year comparison in the model.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="process">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">How It Was Built</div>
+        <h2>From raw rows to a slicer-driven dashboard.</h2>
+      </div>
+    </div>
+    <div class="processList reveal">
+      <div class="pRow"><div class="k">Step 01</div><div class="v"><b>Cleaned & structured</b> the raw call log — fixed inconsistent date formats, bucketed call durations, and joined customer demographic data by Customer ID.</div></div>
+      <div class="pRow"><div class="k">Step 02</div><div class="v"><b>Modelled with pivot tables</b> across five views: monthly trend, weekday pattern, representative performance, city/gender split and rating distribution.</div></div>
+      <div class="pRow"><div class="k">Step 03</div><div class="v"><b>Added interactivity</b> using slicers so a viewer can filter the entire dashboard by representative, city or time period in one click.</div></div>
+      <div class="pRow"><div class="k">Step 04</div><div class="v"><b>Designed the dashboard layout</b> — a single-screen view combining KPI cards, trend lines and comparison charts for fast decision-making.</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>Call Centre Analytics — Built in Microsoft Excel · Pivot Tables · Slicers · Chart Design</p>
+  </div>
+</footer>
+
+<script>
+Chart.defaults.color = '#8A93A8';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 11;
+Chart.defaults.borderColor = '#1E2534';
+
+const teal = '#4FD1C5';
+const amber = '#F4B860';
+const rose = '#E8637A';
+const grid = { color:'#161C29', drawTicks:false };
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+// Every array below is pulled directly from the workbook's Data sheet, grouped by representative.
+// ratingDist = [1★,2★,3★,4★,5★] · dow = [Sun..Sat] · durBucket = [<10m,10-30m,30-60m,1-2h,2h+] · city = [Cincinnati,Cleveland,Columbus]
+const repData = {
+  ALL:{ calls:1000, revenue:96623, rating:3.8854, duration:89.85,
+        monthlyCalls:[79,66,155,136,83,67,64,50,76,114,57,53],
+        monthlyRevenue:[7790,6122,14563,13536,8171,5893,6007,4950,6689,10875,6775,5252],
+        ratingDist:[9,59,197,428,307],
+        dow:[146,133,138,153,128,141,161],
+        durBucket:[9,51,179,524,237],
+        cityFemale:[144,326,129], cityMale:[132,63,206] },
+  R01:{ calls:189, revenue:18415, rating:3.9228, duration:89.07,
+        monthlyCalls:[16,14,26,29,17,15,15,7,11,24,9,6],
+        monthlyRevenue:[1663,1160,2917,2989,1503,1528,1171,601,981,2354,1051,497],
+        ratingDist:[1,9,31,88,60],
+        dow:[36,30,13,23,23,24,40],
+        durBucket:[1,10,44,85,49],
+        cityFemale:[30,57,29], cityMale:[26,13,34] },
+  R02:{ calls:218, revenue:20581, rating:3.8706, duration:88.53,
+        monthlyCalls:[19,10,40,40,13,12,9,13,18,21,14,9],
+        monthlyRevenue:[1845,660,3877,4305,1306,917,796,1117,1422,1998,1495,843],
+        ratingDist:[3,19,35,87,74],
+        dow:[28,24,44,36,33,29,24],
+        durBucket:[1,10,42,118,47],
+        cityFemale:[27,76,27], cityMale:[35,5,48] },
+  R03:{ calls:207, revenue:20872, rating:3.8589, duration:85.51,
+        monthlyCalls:[13,13,28,24,23,17,11,11,14,30,14,9],
+        monthlyRevenue:[1102,1231,2564,2145,2343,1742,1472,984,1352,3241,1627,1069],
+        ratingDist:[2,11,46,88,60],
+        dow:[30,34,26,38,27,27,25],
+        durBucket:[4,18,34,105,46],
+        cityFemale:[28,64,28], cityMale:[26,14,47] },
+  R04:{ calls:186, revenue:16651, rating:3.8973, duration:95.74,
+        monthlyCalls:[10,11,30,23,22,11,17,12,13,15,8,14],
+        monthlyRevenue:[1291,1060,2165,1795,2212,675,1535,1433,1122,1245,717,1401],
+        ratingDist:[3,10,41,70,62],
+        dow:[25,23,28,29,18,29,34],
+        durBucket:[0,4,27,108,47],
+        cityFemale:[24,68,24], cityMale:[20,13,37] },
+  R05:{ calls:200, revenue:20104, rating:3.8825, duration:91.05,
+        monthlyCalls:[21,18,31,20,8,12,12,7,20,24,12,15],
+        monthlyRevenue:[1889,2011,3040,2302,807,1031,1033,815,1812,2037,1885,1442],
+        ratingDist:[0,10,44,95,51],
+        dow:[27,22,27,27,27,32,38],
+        durBucket:[3,9,32,108,48],
+        cityFemale:[35,61,21], cityMale:[25,18,40] }
+};
+
+// ---- Signature waveform ----
+(function(){
+  const wf = document.getElementById('waveform');
+  const weights = [9,51,179,524,237];
+  const bars = 48;
+  for(let i=0;i<bars;i++){
+    const bucket = weights[i % weights.length];
+    const h = Math.max(12, Math.min(100, 16 + (bucket/524)*80 + Math.sin(i*0.7)*8));
+    const bar = document.createElement('div');
+    bar.className='bar';
+    bar.style.height = h+'%';
+    bar.style.animationDelay = (i*0.045)+'s';
+    wf.appendChild(bar);
+  }
+})();
+
+// ---- Scroll reveal ----
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} });
+},{threshold:0.15});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+// ---- Monthly chart (slicer-driven) ----
+const monthlyChart = new Chart(document.getElementById('monthlyChart'), {
+  data:{
+    labels:months,
+    datasets:[
+      { type:'bar', label:'Calls', data:repData.ALL.monthlyCalls, backgroundColor:'rgba(79,209,197,0.35)', borderRadius:4, yAxisID:'y', order:2, barPercentage:0.6 },
+      { type:'line', label:'Revenue ($)', data:repData.ALL.monthlyRevenue, borderColor:amber, backgroundColor:amber, tension:0.35, pointRadius:3, pointBackgroundColor:amber, yAxisID:'y1', order:1 }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    interaction:{mode:'index', intersect:false},
+    plugins:{ legend:{ labels:{boxWidth:10, boxHeight:10, color:'#8A93A8'} } },
+    scales:{
+      x:{ grid:{display:false} },
+      y:{ position:'left', grid:grid },
+      y1:{ position:'right', grid:{display:false}, ticks:{ callback:v=>'$'+(v/1000)+'k' } }
+    }
+  }
+});
+
+// ---- Rating distribution ----
+const ratingChart = new Chart(document.getElementById('ratingChart'), {
+  type:'doughnut',
+  data:{ labels:['1★','2★','3★','4★','5★'], datasets:[{ data:repData.ALL.ratingDist, backgroundColor:[rose,'#c96b7c','#7c8aa0',teal,amber], borderColor:'#10141F', borderWidth:3 }] },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{ legend:{ position:'bottom', labels:{boxWidth:8,boxHeight:8, padding:12} } } }
+});
+
+// ---- Rep leaderboard (all 5 reps stay visible; selected rep highlights white) ----
+const repOrder = ['R01','R02','R03','R04','R05'];
+const repChart = new Chart(document.getElementById('repChart'), {
+  type:'bar',
+  data:{
+    labels:repOrder,
+    datasets:[{ label:'Revenue ($)', data:repOrder.map(r=>repData[r].revenue),
+      backgroundColor:repOrder.map((r,i)=> 'rgba(79,209,197,'+(0.75-0.11*i)+')'),
+      borderRadius:5 }]
+  },
+  options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} },
+    scales:{ x:{ grid:grid, ticks:{ callback:v=>'$'+(v/1000)+'k' } }, y:{ grid:{display:false} } } }
+});
+
+// ---- Day of week ----
+const dowChart = new Chart(document.getElementById('dowChart'), {
+  type:'bar',
+  data:{ labels:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], datasets:[{ label:'Calls', data:repData.ALL.dow, backgroundColor:'rgba(244,184,96,0.55)', borderRadius:5 }] },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{ grid:{display:false} }, y:{ grid:grid } } }
+});
+
+// ---- City x Gender ----
+const cityChart = new Chart(document.getElementById('cityChart'), {
+  type:'bar',
+  data:{ labels:['Cincinnati','Cleveland','Columbus'], datasets:[
+    { label:'Female', data:repData.ALL.cityFemale, backgroundColor:teal, borderRadius:4 },
+    { label:'Male', data:repData.ALL.cityMale, backgroundColor:amber, borderRadius:4 } ] },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{boxWidth:8,boxHeight:8, padding:12} } },
+    scales:{ x:{ stacked:true, grid:{display:false} }, y:{ stacked:true, grid:grid } } }
+});
+
+// ---- Duration buckets ----
+const durChart = new Chart(document.getElementById('durChart'), {
+  type:'bar',
+  data:{ labels:['<10m','10-30m','30-60m','1-2h','2h+'], datasets:[{ label:'Calls', data:repData.ALL.durBucket, backgroundColor:'rgba(79,209,197,0.55)', borderRadius:5 }] },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ x:{ grid:{display:false} }, y:{ grid:grid } } }
+});
+
+// ---- Slicer wiring: one click updates the KPI strip + all six charts ----
+const fmtMoney = v => '$'+Math.round(v).toLocaleString();
+document.querySelectorAll('.slice-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.slice-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const rep = btn.dataset.rep;
+    const d = repData[rep];
+
+    document.getElementById('kCalls').textContent = d.calls.toLocaleString();
+    document.getElementById('kRevenue').textContent = fmtMoney(d.revenue);
+    document.getElementById('kRating').textContent = d.rating.toFixed(2);
+    document.getElementById('kDuration').textContent = d.duration.toFixed(1);
+    document.getElementById('monthlyBadge').textContent = rep === 'ALL' ? 'All Reps' : rep;
+
+    monthlyChart.data.datasets[0].data = d.monthlyCalls;
+    monthlyChart.data.datasets[1].data = d.monthlyRevenue;
+    monthlyChart.update();
+
+    ratingChart.data.datasets[0].data = d.ratingDist;
+    ratingChart.update();
+
+    dowChart.data.datasets[0].data = d.dow;
+    dowChart.update();
+
+    cityChart.data.datasets[0].data = d.cityFemale;
+    cityChart.data.datasets[1].data = d.cityMale;
+    cityChart.update();
+
+    durChart.data.datasets[0].data = d.durBucket;
+    durChart.update();
+
+    repChart.data.datasets[0].backgroundColor = repOrder.map((r,i)=>
+      (rep!=='ALL' && r===rep) ? '#FFFFFF' : 'rgba(79,209,197,'+(0.75-0.11*i)+')'
+    );
+    repChart.update();
+  });
+});
+</script>
+</body>
+</html>
